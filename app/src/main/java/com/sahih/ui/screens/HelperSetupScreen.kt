@@ -55,7 +55,7 @@ import com.sahih.ui.theme.Navy
 import com.sahih.ui.theme.NavySoft
 import com.sahih.ui.theme.Warn
 
-/** UR01 / FR01.1-FR01.8: helper setup mode. */
+/** UR01 / FR01.1-FR01.7: helper setup mode. */
 @Composable
 fun HelperSetupScreen(vm: AppViewModel, onDone: () -> Unit) {
     val context = LocalContext.current
@@ -163,19 +163,6 @@ fun HelperSetupScreen(vm: AppViewModel, onDone: () -> Unit) {
                 Text(tr("Baca amaran secara automatik", "Read warnings aloud automatically"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Switch(checked = s.readAloudAuto, onCheckedChange = { v -> vm.update { it.copy(readAloudAuto = v) } })
             }
-        }
-
-        // FR01.8 / SR08 AI explanation consent, off by default
-        InfoCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Penjelasan AI (\"Terangkan lagi\")", "AI explanation (\"Explain more\")"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Switch(checked = s.aiExplanationOn, onCheckedChange = { v -> vm.update { it.copy(aiExplanationOn = v) } })
-            }
-            Text(
-                tr("Jika dihidupkan, apabila anda tekan 'Terangkan lagi', Sahih menghantar salinan mesej ke perkhidmatan AI dalam talian (mungkin di luar Malaysia). Nombor telefon, nombor akaun, nama, pautan dan nombor IC disembunyikan dahulu. AI hanya menerangkan; ia tidak mengubah tahap risiko dan mungkin silap. Ia mati secara asal.",
-                    "If on, when you press 'Explain more', Sahih sends a copy of the message to an online AI service (possibly outside Malaysia). Phone numbers, account numbers, names, links and IC numbers are hidden first. The AI only explains; it does not change the risk level and may be wrong. It is off by default."),
-                style = MaterialTheme.typography.bodyMedium,
-            )
         }
 
         BigButton(tr("Selesai", "Done"), onDone)

@@ -9,12 +9,8 @@ import org.junit.Test
 
 class LocalRiskEngineTest {
 
-    private val noModel = object : ScamClassifier {
-        override val isDemo = false
-        override suspend fun score(text: String): Float? = null
-    }
-    private fun checker(link: LinkCheckOutcome = LinkCheckOutcome.NotListed, model: ScamClassifier = noModel) =
-        HybridRiskChecker({ LocalRiskEngine.guessLanguage(it) }, model, { link })
+    private fun checker(link: LinkCheckOutcome = LinkCheckOutcome.NotListed) =
+        HybridRiskChecker({ LocalRiskEngine.guessLanguage(it) }, { link })
 
     @Test fun normalisesMalaysianNumbers() {
         assertEquals("+60123456789", LocalRiskEngine.normalizePhone("012-345 6789"))
@@ -39,6 +35,11 @@ class LocalRiskEngineTest {
         assertEquals(RiskLevel.HIGH, r.level)
     }
 
+    @Test fun hiMumMessageNeedsCare() = runBlocking {
+        val r = checker().check("Hai mak, ni nombor baru saya. Phone rosak.")
+        assertEquals(RiskLevel.CAUTION, r.level)
+    }
+
     @Test fun normalChatIsLowAndNeverSafe() = runBlocking {
         val r = checker().check("Mak, esok kita makan tengah hari di rumah Kak Long ya. Terima kasih.")
         assertEquals(RiskLevel.LOW, r.level)
@@ -50,26 +51,8 @@ class LocalRiskEngineTest {
         assertEquals(RiskLevel.HIGH, r.level)
     }
 
-    @Test fun modelScoreRaisesLevel() = runBlocking {
-        val model = object : ScamClassifier {
-            override val isDemo = false
-            override suspend fun score(text: String) = 0.95f
-        }
-        val r = checker(model = model).check("Hai mak, ni nombor baru saya.")
-        assertEquals(RiskLevel.HIGH, r.level)
-    }
-
-    @Test fun masksPersonalData() {
-        val masked = TextMasker.mask(
-            "Encik Ahmad bin Ali, call 012-345 6789, IC 650101-10-5555, pay to 1234 5678 9012 at https://bit.ly/x",
-        )
-        assertFalse(masked.contains("Ahmad"))
-        assertFalse(masked.contains("6789"))
-        assertFalse(masked.contains("650101"))
-        assertFalse(masked.contains("9012"))
-        assertFalse(masked.contains("bit.ly"))
-        assertTrue(masked.contains("[PHONE]"))
-        assertTrue(masked.contains("[IC]"))
-        assertTrue(masked.contains("[LINK]"))
+    @Test fun linkNotCheckedStillGivesRuleResult() = runBlocking {
+        val r = checker(LinkCheckOutcome.NotChecked(Bi("x", "x"))).check("Tahniah anda menang hadiah! Klik https://bit.ly/abc segera")
+        assertEquals(RiskLevel.CAUTION, r.level)
     }
 }

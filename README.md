@@ -14,10 +14,8 @@ the second language, large text, read aloud.
 Add to `local.properties` (already in `.gitignore`):
 ```
 SAFE_BROWSING_API_KEY=your-google-safe-browsing-key
-LLM_API_KEY=your-claude-api-key
 ```
-Without keys the app still works: the link check says "not set up" and "Explain more"
-shows a clearly labelled demo explanation.
+Without the key the app still works: the result screen says the link check is not set up.
 
 ## Features and where they live
 | Requirement | What | Code |
@@ -30,25 +28,19 @@ shows a clearly labelled demo explanation.
 | UR07 | I think I was scammed: bank, NSRC 997, family, details, summary, MCMC link | `ScammedScreen.kt` |
 | UR08 | Scam alerts: Google News RSS, one card at a time, cached offline | `AlertsScreen.kt`, `data/NewsRepository.kt` |
 | UR09 | Learn: 3 picture lessons + 3-question quizzes, completed marks | `LearnContent.kt`, `LearnScreens.kt` |
-| UR01 | Helper setup: contacts (max 5, main contact, pick from phone), language, text size, bank hotline, Call Shield role, read aloud, AI consent | `HelperSetupScreen.kt`, `data/SettingsStore.kt` |
+| UR01 | Helper setup: contacts (max 5, main contact, pick from phone), language, text size, bank hotline, Call Shield role, read aloud | `HelperSetupScreen.kt`, `data/SettingsStore.kt` |
 | UR10 | Read aloud (Android TTS), BM/English, Large / Extra large text | `ai/Speaker.kt`, `i18n/Strings.kt`, `ui/theme/` |
 
-## Hybrid risk check (FR04.4-FR04.12)
+## Risk check in Check something
 `engine/HybridRiskChecker.kt` combines:
 - **Rules** (`engine/RiskRules.kt`, `engine/LocalRiskEngine.kt`): BM + English keyword groups, risky link
   patterns, local risky-number dataset. >= 40 points High, >= 15 Be careful.
-- **On-device model** (`ai/TfliteScamClassifier.kt`): adds up to 30 points. Until a trained
-  model is added it uses `DemoScamClassifier`, labelled "demo" on the result screen.
 - **Google Safe Browsing** (`ai/SafeBrowsingLinkChecker.kt`): a listed link forces High.
-- **Language ID** (`ai/MlKitLanguageDetector.kt`).
-- **Explain more** (`ai/LlmExplainer.kt`, `ai/ClaudeClient.java`): off by default, needs consent,
-  sends only masked text (`engine/TextMasker.kt`), never changes the level.
+- **ML Kit** on the phone: Text Recognition for photos (`ai/OcrReader.kt`) and Language ID (`ai/MlKitLanguageDetector.kt`).
+- **Read aloud** with Android Text-to-Speech (`ai/Speaker.kt`).
 
 ## TODO before the final build
-- Train the TFLite model and add `app/src/main/assets/scam_classifier.tflite` and `scam_vocab.txt`
-  (contract in `TfliteScamClassifier.kt`, < 10 MB).
 - Move Safe Browsing to the Update API / hash-prefix search (SR10). The prototype uses the v4 Lookup API.
-- Put the LLM key behind a small backend instead of the APK (SR11).
 - Replace the demo risky-number list in `RiskRules.kt` with your labelled dataset.
 - Test Call Shield on 3 devices / Android versions (NFR11) and the 50 labelled messages (NFR08).
 

@@ -8,12 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.sahih.ai.Explainers
 import com.sahih.ai.MlKitLanguageDetector
 import com.sahih.ai.OcrReader
 import com.sahih.ai.SafeBrowsingLinkChecker
 import com.sahih.ai.Speaker
-import com.sahih.ai.TfliteScamClassifier
 import com.sahih.data.Actions
 import com.sahih.data.NewsItem
 import com.sahih.data.NewsRepository
@@ -24,14 +22,6 @@ import com.sahih.data.TrustedContact
 import com.sahih.engine.HybridRiskChecker
 import com.sahih.engine.RiskResult
 import kotlinx.coroutines.launch
-
-/** Explain more state (FR04.11). */
-sealed class ExplainState {
-    object Idle : ExplainState()
-    object Loading : ExplainState()
-    data class Done(val text: String, val isDemo: Boolean) : ExplainState()
-    data class Failed(val offline: Boolean) : ExplainState()
-}
 
 sealed class AlertsState {
     object Loading : AlertsState()
@@ -66,11 +56,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val checker by lazy {
         HybridRiskChecker(
             languageDetector = MlKitLanguageDetector(),
-            classifier = TfliteScamClassifier.create(app),
             linkChecker = SafeBrowsingLinkChecker(BuildConfig.SAFE_BROWSING_API_KEY) { Actions.isOnline(app) },
         )
     }
-    private val explainer by lazy { Explainers.create(BuildConfig.LLM_API_KEY, BuildConfig.LLM_MODEL) }
 
     var input by mutableStateOf("")
     /** True while waiting for the senior to confirm OCR text (FR04.2). */
@@ -83,11 +71,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var result by mutableStateOf<RiskResult?>(null)
         private set
-    var explain by mutableStateOf<ExplainState>(ExplainState.Idle)
-        private set
 
     fun newCheck() {
-        input = ""; fromPhoto = false; ocrEmpty = false; result = null; explain = ExplainState.Idle
+        input = ""; fromPhoto = false; ocrEmpty = false; result = null
     }
 
     fun readPhoto(uri: Uri) = runOcr { OcrReader.read(getApplication(), uri) }
@@ -107,24 +93,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (text.isBlank() || checking) return
         viewModelScope.launch {
             checking = true
-            explain = ExplainState.Idle
             val r = checker.check(text)
             result = r
             checking = false
             onDone(r)
-        }
-    }
-
-    fun explainMore() {
-        val r = result ?: return
-        val online = Actions.isOnline(getApplication())
-        if (!online && !explainer.isDemo) { explain = ExplainState.Failed(offline = true); return }
-        viewModelScope.launch {
-            explain = ExplainState.Loading
-            explain = runCatching {
-                val masked = Explainers.maskFor(r, settings.contacts.map { it.name })
-                ExplainState.Done(explainer.explain(masked, r, settings.lang), explainer.isDemo)
-            }.getOrElse { ExplainState.Failed(offline = false) }
         }
     }
 

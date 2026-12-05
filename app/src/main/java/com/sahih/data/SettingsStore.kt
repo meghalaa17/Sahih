@@ -31,7 +31,6 @@ data class Settings(
     val mainContactId: String? = null,
     val bankHotline: String = "",
     val readAloudAuto: Boolean = false,
-    val aiExplanationOn: Boolean = false,     // FR01.8 / SR08: off by default
     val completedLessons: Set<String> = emptySet(),
     val scamDetails: ScamDetails = ScamDetails(),
 ) {
@@ -54,7 +53,6 @@ class SettingsStore(context: Context) {
         mainContactId = prefs.getString("mainContactId", null),
         bankHotline = prefs.getString("bankHotline", "")!!,
         readAloudAuto = prefs.getBoolean("readAloudAuto", false),
-        aiExplanationOn = prefs.getBoolean("aiExplanationOn", false),
         completedLessons = prefs.getStringSet("completedLessons", emptySet())!!.toSet(),
         scamDetails = parseDetails(prefs.getString("scamDetails", "{}")!!),
     )
@@ -70,7 +68,6 @@ class SettingsStore(context: Context) {
             .putString("mainContactId", s.mainContactId)
             .putString("bankHotline", s.bankHotline)
             .putBoolean("readAloudAuto", s.readAloudAuto)
-            .putBoolean("aiExplanationOn", s.aiExplanationOn)
             .putStringSet("completedLessons", s.completedLessons)
             .putString("scamDetails", JSONObject()
                 .put("whatHappened", s.scamDetails.whatHappened)

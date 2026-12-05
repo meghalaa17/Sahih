@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import com.sahih.AppViewModel
-import com.sahih.ExplainState
 import com.sahih.engine.Lang
 import com.sahih.engine.LinkCheckOutcome
 import com.sahih.engine.RiskLevel
@@ -50,7 +49,7 @@ import com.sahih.ui.theme.NavySoft
 import com.sahih.ui.theme.levelColor
 import com.sahih.ui.theme.levelSoft
 
-/** FR04.8-FR04.12: the result, its reasons, Ask my family, Read aloud and Explain more. */
+/** FR04.8-FR04.10: the result, its reasons, Ask my family and Read aloud. */
 @Composable
 fun ResultScreen(vm: AppViewModel, onBack: () -> Unit, onAskFamily: () -> Unit, onStopThink: () -> Unit, onCheckAnother: () -> Unit) {
     val r = vm.result ?: return
@@ -79,9 +78,6 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit, onAskFamily: () -> Unit, 
         }
 
         CheckDetails(r)
-
-        // FR04.11-12: optional AI explanation, only when turned on with consent.
-        if (vm.settings.aiExplanationOn) ExplainSection(vm)
 
         if (r.level != RiskLevel.LOW) {
             SecondaryButton(tr("Berhenti dan fikir", "Stop and Think"), onStopThink)
@@ -119,12 +115,6 @@ private fun CheckDetails(r: RiskResult) {
             LinkCheckOutcome.NoLinks -> tr("Pautan: tiada.", "Links: none.")
         }
         Text("• " + tr("Peraturan dalam telefon: ${r.rulePoints} mata.", "Rules on your phone: ${r.rulePoints} points."), style = MaterialTheme.typography.bodyMedium)
-        val model = r.modelScore?.let { "%.2f".format(it) } ?: "-"
-        Text(
-            "• " + if (r.modelIsDemo) tr("Model AI dalam telefon (demo, belum dilatih): $model", "On-phone AI model (demo, not yet trained): $model")
-            else tr("Model AI dalam telefon: $model", "On-phone AI model: $model"),
-            style = MaterialTheme.typography.bodyMedium,
-        )
         Text("• $linkLine", style = MaterialTheme.typography.bodyMedium)
         val langName = when (r.language) {
             TextLanguage.MALAY -> "Bahasa Malaysia"
@@ -137,38 +127,6 @@ private fun CheckDetails(r: RiskResult) {
             tr("Semakan nombor guna data tempatan Sahih, bukan semakan polis atau bank.", "Number checks use Sahih's local data, not a police or bank lookup."),
             style = MaterialTheme.typography.bodyMedium, color = InkMuted,
         )
-    }
-}
-
-@Composable
-private fun ExplainSection(vm: AppViewModel) {
-    when (val e = vm.explain) {
-        ExplainState.Idle -> SecondaryButton(tr("Terangkan lagi (AI)", "Explain more (AI)"), vm::explainMore, icon = Icons.Filled.AutoAwesome)
-        ExplainState.Loading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CircularProgressIndicator()
-            Text(tr("Sedang menyediakan penjelasan… tunggu sebentar.", "Preparing an explanation… please wait."), style = MaterialTheme.typography.bodyLarge)
-        }
-        is ExplainState.Done -> InfoCard(color = NavySoft) {
-            Text(
-                if (e.isDemo) tr("Penjelasan AI (demo, tiada kunci AI)", "AI explanation (demo, no AI key set)")
-                else tr("Penjelasan AI", "AI explanation"),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(e.text, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                tr("Penjelasan AI mungkin ada kesilapan. Ia tidak mengubah tahap risiko.", "AI explanations may contain mistakes. It does not change the risk level."),
-                style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic, color = InkMuted,
-            )
-            SecondaryButton(tr("Baca kuat", "Read aloud"), { vm.speak(e.text) }, icon = Icons.AutoMirrored.Filled.VolumeUp)
-        }
-        is ExplainState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                if (e.offline) tr("Tiada internet. Keputusan di atas masih betul.", "No internet. The result above still stands.")
-                else tr("Penjelasan tidak dapat dibuat sekarang.", "The explanation could not be made right now."),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            SecondaryButton(tr("Cuba lagi", "Try again"), vm::explainMore)
-        }
     }
 }
 

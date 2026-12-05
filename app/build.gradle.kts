@@ -8,7 +8,6 @@ plugins {
 // API keys are read from local.properties (never committed, see .gitignore) or from
 // environment variables in CI. They are never stored in the repository (SR11).
 //   SAFE_BROWSING_API_KEY=...   Google Safe Browsing (FR04.7)
-//   LLM_API_KEY=...             Claude API key for "Explain more" (FR04.11)
 val localProps = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -31,8 +30,6 @@ android {
         }
 
         buildConfigField("String", "SAFE_BROWSING_API_KEY", "\"${secret("SAFE_BROWSING_API_KEY")}\"")
-        buildConfigField("String", "LLM_API_KEY", "\"${secret("LLM_API_KEY")}\"")
-        buildConfigField("String", "LLM_MODEL", "\"claude-opus-5-5\"")
     }
 
     buildTypes {
@@ -53,29 +50,15 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
-        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
         jvmTarget = "1.8"
     }
 
-    // The TFLite model must stay uncompressed so it can be memory-mapped.
-    androidResources {
-        noCompress += "tflite"
-    }
-
     packaging {
         resources {
-            excludes += setOf(
-                "/META-INF/{AL2.0,LGPL2.1}",
-                "META-INF/DEPENDENCIES",
-                "META-INF/INDEX.LIST",
-                "META-INF/LICENSE*",
-                "META-INF/NOTICE*",
-                "META-INF/versions/9/module-info.class",
-                "META-INF/io.netty.versions.properties",
-            )
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
 }
@@ -97,15 +80,10 @@ dependencies {
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-simplexml:2.11.0")
 
-    // On-device AI (SR01): OCR (FR04.2), language ID (FR04.4), TFLite classifier (FR04.6)
+    // On-device ML Kit (SR01): OCR (FR04.2) and language ID (FR04.4)
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("com.google.mlkit:language-id:17.0.6")
-    implementation("org.tensorflow:tensorflow-lite:2.16.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
-
-    // Optional AI explanation (FR04.11). Official Anthropic Java SDK.
-    implementation("com.anthropic:anthropic-java:3.17.0")
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1")

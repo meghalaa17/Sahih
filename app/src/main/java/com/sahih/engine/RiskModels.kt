@@ -38,9 +38,6 @@ data class RiskResult(
     val level: RiskLevel,
     val reasons: List<RiskReason>,
     val rulePoints: Int,
-    /** 0..1 from the on-device model, or null when no model is available. */
-    val modelScore: Float?,
-    val modelIsDemo: Boolean,
     val linkCheck: LinkCheckOutcome,
 ) {
     /** FR04.9: a Low result always says it is not a guarantee. */
